@@ -1,0 +1,13 @@
+id = "slack"
+name = "Slack"
+version = "1.0.0"
+service_url = "https://app.slack.com/client"
+icon = "slack.svg"
+
+[notifications]
+source = "web_notification"
+sound = true
+
+[badge]
+strategy = "title_regex"
+pattern = '\((\d+)\)'

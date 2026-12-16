@@ -1,0 +1,13 @@
+id = "telegram"
+name = "Telegram"
+version = "1.0.0"
+service_url = "https://web.telegram.org/a/"
+icon = "telegram.svg"
+
+[notifications]
+source = "web_notification"
+sound = true
+
+[badge]
+strategy = "title_regex"
+pattern = '\((\d+)\)'

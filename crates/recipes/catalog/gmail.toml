@@ -1,0 +1,13 @@
+id = "gmail"
+name = "Gmail"
+version = "1.0.0"
+service_url = "https://mail.google.com"
+icon = "gmail.svg"
+
+[notifications]
+source = "web_notification"
+sound = true
+
+[badge]
+strategy = "title_regex"
+pattern = 'Inbox \((\d+)\)'

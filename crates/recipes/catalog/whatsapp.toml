@@ -1,0 +1,13 @@
+id = "whatsapp"
+name = "WhatsApp"
+version = "1.0.0"
+service_url = "https://web.whatsapp.com"
+icon = "whatsapp.svg"
+
+[notifications]
+source = "web_notification"
+sound = true
+
+[badge]
+strategy = "title_regex"
+pattern = '\((\d+)\)'
