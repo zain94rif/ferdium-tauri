@@ -12,6 +12,7 @@ Dokumen ini mengikat semua agent yang mengubah repositori ini.
 | `just dev-ui` | Vite di localhost:1420 |
 | `just dev-app` | Aplikasi Tauri (butuh Vite berjalan) |
 | `./scripts/verify.sh` | Fallback tanpa `just` |
+| `just phase0` | Gate isolasi WebKitGTK (Butuh Xvfb) |
 
 Jangan melaporkan selesai sebelum `just verify` (atau fallback) hijau.
 

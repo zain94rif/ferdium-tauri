@@ -42,6 +42,11 @@ Alternatif tanpa `just`:
 | `specs/` | Spesifikasi per FR |
 | `docs/adr/` | Keputusan arsitektur |
 
+## Phase 0
+
+Gate isolasi sesi Linux/WebKitGTK sudah dijalankan: `./scripts/phase0.sh`.
+Hasil dan batasnya ada di `docs/phase0-gate.md` dan `docs/adr/`.
+
 ## Batasan yang Disengaja
 
 - Belum ada webview layanan nyata; `RecordingHost` hanya mencatat operasi.

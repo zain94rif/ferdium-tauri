@@ -34,3 +34,6 @@ test-storage:
 
 test-recipes:
     cargo test -p ferdium-recipes
+
+phase0:
+    ./scripts/phase0.sh

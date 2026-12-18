@@ -1,0 +1,16 @@
+[package]
+name = "phase0-isolation"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Eksperimen Phase 0 sengaja di luar workspace agar tidak masuk `just verify`.
+[workspace]
+
+[dependencies]
+gio = "0.22"
+glib = "0.22"
+gtk = { version = "0.19", features = ["v3_24"] }
+libc = "0.2"
+soup3 = "0.9"
+webkit2gtk = { version = "3", features = ["v2_40"] }
