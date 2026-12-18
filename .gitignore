@@ -7,5 +7,6 @@
 *.sqlite3-shm
 .DS_Store
 .env
+PRD.md
 crates/app/gen/
 experiments/*/target/
