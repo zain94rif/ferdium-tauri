@@ -37,3 +37,6 @@ test-recipes:
 
 phase0:
     ./scripts/phase0.sh
+
+phase0-bench:
+    ./scripts/phase0-bench.sh

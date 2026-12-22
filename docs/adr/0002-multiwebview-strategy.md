@@ -35,6 +35,10 @@ hari diperlukan, buat ADR baru dengan bukti kompatibilitas macOS/Windows.
 
 ## Status saat ini
 
-Belum diimplementasikan. Scaffold Phase 1 hanya memuat `RecordingHost`.
-Implementasi `TauriWebviewHost` menunggu sisa kriteria Phase 0
+Belum diimplementasikan di `crates/webviews`. Scaffold Phase 1 hanya memuat
+`RecordingHost`. Prototipe eksperimen Phase 0
+(`experiments/phase0-isolation/src/bin/tauri_gate.rs`) sudah memakai satu
+`WebviewWindow` per layanan dengan `data_directory` unik pada API stabil Tauri
+2.13, termasuk tiga layanan nyata dan skenario benchmark 0/1/5 webview.
+Implementasi `TauriWebviewHost` menunggu keputusan gate penuh
 (`docs/phase0-gate.md`).

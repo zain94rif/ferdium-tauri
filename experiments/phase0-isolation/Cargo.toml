@@ -8,9 +8,15 @@ publish = false
 [workspace]
 
 [dependencies]
+ferdium-recipes = { path = "../../crates/recipes" }
 gio = "0.22"
 glib = "0.22"
 gtk = { version = "0.19", features = ["v3_24"] }
 libc = "0.2"
+serde_json = "1"
 soup3 = "0.9"
+tauri = { version = "2", features = [] }
 webkit2gtk = { version = "3", features = ["v2_40"] }
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }

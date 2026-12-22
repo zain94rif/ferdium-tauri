@@ -12,6 +12,8 @@ fokus saat ini adalah domain, storage SQLite, command Tauri, dan UI shell.
 - Node 20+ dan Bun 1.x
 - Linux: `webkit2gtk-4.1`, `gtk+-3.0`, `libsqlite3` (untuk build Tauri)
 - `just` (opsional; tersedia fallback `scripts/verify.sh`)
+- Untuk eksperimen Phase 0: `xvfb-run`, `ffmpeg`, `dbus-daemon`, dan
+  `gst-plugins-good` (uji codec H.264/AAC + VP8/Opus)
 
 ## Mulai
 
@@ -44,15 +46,30 @@ Alternatif tanpa `just`:
 
 ## Phase 0
 
-Gate isolasi sesi Linux/WebKitGTK sudah dijalankan: `./scripts/phase0.sh`.
-Hasil dan batasnya ada di `docs/phase0-gate.md` dan `docs/adr/`.
+Harness feasibility gate Linux/WebKitGTK ada di
+`experiments/phase0-isolation/`:
+
+```bash
+just phase0          # isolasi HTTPS, 3 layanan, notifikasi, media, migrasi resep
+./scripts/phase0.sh  # alternatif tanpa just
+just phase0-bench    # benchmark Tauri vs baseline Electron
+```
+
+Hasil, bukti, dan blocker ada di `docs/phase0-gate.md` serta `docs/adr/`.
+Status gate **belum GO penuh**: isolasi, cold start, notifikasi, dan migrasi
+resep terbukti di Linux; login akun nyata, Windows/macOS, dan beberapa media
+layanan belum teruji; benchmark RAM 5 layanan belum memenuhi target ≤ 70%
+baseline Electron.
 
 ## Batasan yang Disengaja
 
-- Belum ada webview layanan nyata; `RecordingHost` hanya mencatat operasi.
-- Belum ada isolasi sesi; keputusan ada di `docs/adr/0001-webview-isolation.md`.
-- Resep masih katalog bawaan; impor `.tar.gz` menyusul.
-- Belum ada auto-update dan notifikasi native.
+- Belum ada webview layanan nyata di crate produk; `RecordingHost` hanya
+  mencatat operasi. Prototipe webview ada di eksperimen Phase 0.
+- `crates/webviews` belum mengimplementasikan isolasi sesi; keputusan ada di
+  `docs/adr/0001-webview-isolation.md`.
+- Resep masih katalog bawaan; validasi migrasi `.tar.gz` ada di eksperimen
+  Phase 0, impor produk menyusul.
+- Belum ada auto-update dan notifikasi native di produk.
 
 ## Lisensi
 

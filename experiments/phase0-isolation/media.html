@@ -1,0 +1,83 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Phase 0 media</title></head>
+<body>
+<video id="v" muted playsinline width="320" height="180"></video>
+<script>
+window.__mediaResult = null;
+
+function testMedia(name, type, src) {
+  return new Promise((resolve) => {
+    const video = document.getElementById('v');
+    const result = {
+      name: name,
+      canPlay: video.canPlayType(type),
+      loaded: false,
+      width: 0,
+      height: 0,
+      duration: 0,
+      currentTime: 0,
+      played: false,
+      error: ''
+    };
+    let finished = false;
+    function done() {
+      if (!finished) {
+        finished = true;
+        resolve(result);
+      }
+    }
+    video.onloadedmetadata = () => {
+      result.loaded = true;
+      result.width = video.videoWidth;
+      result.height = video.videoHeight;
+      result.duration = video.duration || 0;
+      video.muted = true;
+      const started = video.play();
+      const afterPlay = () => {
+        setTimeout(() => {
+          result.currentTime = video.currentTime || 0;
+          result.played = result.currentTime > 0;
+          done();
+        }, 600);
+      };
+      if (started && typeof started.then === 'function') {
+        started.then(afterPlay).catch((error) => {
+          result.error = String(error);
+          done();
+        });
+      } else {
+        afterPlay();
+      }
+    };
+    video.onerror = () => {
+      result.error = 'media-error ' + (video.error ? video.error.code : '?');
+      done();
+    };
+    video.src = src;
+    video.load();
+    setTimeout(() => {
+      if (!finished) {
+        result.error = 'timeout';
+        done();
+      }
+    }, 8000);
+  });
+}
+
+window.__runMedia = async function () {
+  const mp4 = await testMedia(
+    'mp4-h264-aac',
+    'video/mp4; codecs="avc1.42E01E, mp4a.40.2"',
+    'media-h264.mp4'
+  );
+  const webm = await testMedia(
+    'webm-vp8-opus',
+    'video/webm; codecs="vp8, opus"',
+    'media-vp8.webm'
+  );
+  window.__mediaResult = JSON.stringify({ 'mp4-h264-aac': mp4, 'webm-vp8-opus': webm });
+};
+</script>
+</body>
+</html>

@@ -27,14 +27,20 @@ oleh WebKit per `WebContext`; menghentikan satu proses tidak menjatuhkan inti.
 Eksperimen `experiments/phase0-isolation/` menjalankan dua webview dalam satu
 proses dengan direktori data berbeda:
 
-- cookie `A`/`B` hanya terlihat di webview masing-masing;
-- `localStorage` hanya terlihat di webview masing-masing;
-- logout di A tidak menghapus sesi B;
-- `SIGKILL` pada satu `WebKitWebProcess` tidak menjatuhkan inti; webview lain tetap
+- Tauri 2.13 + wry/WebKitGTK: `WebviewWindowBuilder::data_directory` untuk
+  origin HTTPS terkontrol (`https://example.com/`), dua webview tidak saling
+  melihat cookie/localStorage, logout A tidak menghapus sesi B, dan cookie +
+  localStorage bertahan setelah proses baru dibuka dengan `PHASE0_BASE` sama;
+  berkas cookie persisten ada di `<base>/data/<label>/cookies`;
+- fixture WebKitGTK mentah: cookie/localStorage A/B terisolasi, logout A aman,
+  `SIGKILL` satu `WebKitWebProcess` tidak menjatuhkan inti; webview lain tetap
   merespons;
-- direktori data yang sama dibuka oleh proses baru masih memuat `localStorage`.
+- prototipe Tauri tiga layanan (WhatsApp/Slack/Gmail) memuat ketiga URL di
+  data directory terpisah dan tetap merespons setelah satu `WebKitWebProcess`
+  dibunuh.
 
-Perintah: `./scripts/phase0.sh`.
+Perintah: `./scripts/phase0.sh` (lihat `docs/phase0-gate.md` untuk hasil mentah
+dan batasannya).
 
 ## Alternatif yang ditolak
 
@@ -46,13 +52,17 @@ Perintah: `./scripts/phase0.sh`.
 
 ## Keterbatasan
 
-- Bukti cookie berasal dari halaman `file://` dengan `CookieManager`, bukan
-  dari login HTTPS nyata. Persistensi cookie lintas restart belum terbukti.
+- Bukti cookie HTTPS memakai origin terkontrol `https://example.com/`, bukan
+  login akun nyata WhatsApp/Slack/Gmail. Login dan kirim/terima pesan dengan
+  kredensial asli belum diuji.
 - Windows dan macOS belum diuji. Jika `data_directory` tidak tersedia atau
   tidak mengisolasi, buka ADR baru dengan opsi fallback (proses helper atau
   dukungan multi-akun dikurangi).
-- Jangan mengklaim isolasi untuk layanan produksi sebelum uji HTTPS nyata
-  selesai (lihat langkah berikutnya di `docs/phase0-gate.md`).
+- Jangan mengklaim isolasi untuk layanan produksi sebelum uji akun nyata selesai
+  (lihat langkah berikutnya di `docs/phase0-gate.md`).
+- Benchmark 5 layanan pada mesin uji menunjukkan RSS Tauri jauh di atas 70%
+  baseline Electron (lihat `docs/phase0-gate.md`), sehingga keputusan GO penuh
+  belum dapat diambil meskipun isolasi teknis bekerja.
 
 ## Dampak implementasi
 

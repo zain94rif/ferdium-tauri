@@ -1,67 +1,98 @@
-# Memo Phase 0 — Go/No-Go (parsial)
+# Memo Phase 0 — Go/No-Go
 
-- Tanggal: 2026-12-18
-- Ruang lingkup: Linux, WebKitGTK 4.1 (pustaka 2.54.4), Tauri 2.13
-- Bukti: `experiments/phase0-isolation/`, dijalankan lewat `./scripts/phase0.sh`
+- Tanggal: 2026-12-22
+- Mesin: Linux CachyOS x86_64 (kernel 6.18.68-1-cachyos-lts), Intel Core
+  i7-8665U (8 logical CPU), RAM 30 GiB, Xvfb 1280x800x24, akselerasi GPU
+  dimatikan
+- Runtime: WebKitGTK 4.1 (pustaka 2.54.5), Tauri 2.13.1/wry 0.58.2,
+  Electron 43.8.9 (baseline benchmark), Ferdium 7.2.3 (fixture resep lama)
+- Harness: `experiments/phase0-isolation/`
+- Perintah: `./scripts/phase0.sh`, `./scripts/phase0-bench.sh`
 
 ## Keputusan
 
-**GO bersyarat** untuk arsitektur isolasi sesi di Linux/WebKitGTK. Kita boleh
-membangun host webview dengan satu `data_directory` per layanan.
+**BELUM GO (NO-GO untuk klaim penuh rewrite).**
 
-**BELUM GO** untuk komitmen penuh rewrite: kriteria gate yang memerlukan
-layanan nyata, benchmark RAM/media, dan platform lain belum diuji.
+Isolasi data, ketahanan inti saat satu proses web dibunuh, notifikasi
+web → native, migrasi resep, dan render codec terbukti di Linux/WebKitGTK
+dengan batasan yang dicatat di bawah. Namun kriteria benchmark RAM 5 layanan
+**gagal jauh** (RSS Tauri ≈ 170% baseline Electron, target ≤ 70%), login akun
+nyata belum diuji, Windows/macOS belum diuji, dan media layanan nyata belum
+diuji. Rekomendasi fallback ada di
+`docs/adr/0009-linux-gate-fallback.md` (status Proposed).
 
-## Hasil eksperimen
+## Hasil 7 eksperimen PRD §12.1
 
-| # | Pemeriksaan | Hasil |
+| # | Eksperimen | Hasil | Bukti / batasan |
+|---|---|---|---|
+| 1 | Prototipe satu jendela dengan 3 webview layanan (WhatsApp, Slack, Gmail) | **LULUS untuk pemuatan halaman (belum login)** | Tauri `WebviewWindow` + `data_directory` terpisah: ketiga URL `web.whatsapp.com`, `app.slack.com/client`, `mail.google.com` selesai dimuat (`readyState=complete`, `Notification` tersedia), direktori data masing-masing terisi. Bukan uji login/kirim-terima pesan. |
+| 2 | Dua akun layanan sama: isolasi cookie/localStorage | **LULUS pada origin HTTPS terkontrol** | Dua webview pada `https://example.com/` dengan data directory berbeda: cookie/localStorage A/B tidak saling terlihat, logout A tidak menghapus B, dan cookie + localStorage bertahan setelah restart proses baru (cookie persisten di `<base>/data/<label>/cookies`). Login dua akun nyata belum diuji. |
+| 3 | Notifikasi web → native | **LULUS Linux (1 platform; Windows/macOS belum)** | `PermissionKind::Notifications` → `webkit_web_view.connect_show_notification` → D-Bus `org.freedesktop.Notifications.Notify`; mock server menangkap `NOTIFY Phase 0 \| notifikasi web ke native`. Windows/macOS belum diuji, jadi eksperimen 3 (3 platform atau 2 platform + laporan) belum terpenuhi penuh. |
+| 4 | Kill satu proses webview → inti tetap hidup | **LULUS Linux** | `SIGKILL` satu `WebKitWebProcess` pada prototipe 3 layanan: proses inti tetap hidup dan ketiga webview merespons `eval` setelah 2 detik (`3/3`). Fixture WebKitGTK mentah juga bertahan setelah satu proses dibunuh. |
+| 5 | Benchmark RAM/startup vs baseline Electron | **GAGAL kriteria RAM** | Lihat bagian Benchmark. RSS 5 layanan Tauri 3957 MiB vs Electron 2325 MiB (170% baseline; target ≤ 70%). PSS 2003 MiB vs 1038 MiB (193%). Cold start `ui_ready` 0 layanan Tauri 86 ms vs Electron 281 ms (1 run), tetapi dengan 5 layanan Tauri 440 ms vs Electron 409 ms. |
+| 6 | Render codec/media (H.264/AAC, VP8/Opus) | **PARSIAL (codec lokal lulus bersyarat; 2 layanan nyata belum)** | Fixture media lokal: MP4 H.264/AAC dan WebM VP8/Opus sama-sama `canPlay="probably"`, metadata 320×180 termuat, `played=true`, `currentTime>0` di WebKitGTK. Image uji awal **tidak** memiliki `gst-plugins-good` (`qtdemux`, `matroskademux`, dll.) sehingga tanpa plugin render gagal `MEDIA_ERR_SRC_NOT_SUPPORTED`; uji lulus setelah plugin `gst-plugins-good 1.28.10-2` disediakan lewat `PHASE0_GST_PLUGIN_PATH` (diekspor dari paket distro ke direktori uji sementara). Voice note/video call layanan nyata belum diuji. |
+| 7 | Validasi satu resep lama → manifest v2 | **LULUS (metadata deklaratif)** | `package.json` legacy WhatsApp 3.5.8 (dari `/opt/ferdium-bin/recipes/whatsapp.tar.gz`, fallback fixture) dimigrasikan ke manifest v2 dan lolos `ferdium_recipes::Manifest::parse`; field id/nama/versi/URL/sound setara. JS/CSS legacy (`webview.js`, `index.js`, dll.) tidak dieksekusi dan perlu port manual. |
+
+## Status kriteria lulus PRD §12.1
+
+| Kriteria | Status | Bukti |
 |---|---|---|
-| 1 | Dua `WebContext` + `WebsiteDataManager` dengan direktori data berbeda dalam satu proses | Berhasil |
-| 2 | Cookie `session=A` dan `session=B` tidak saling terlihat | Lulus |
-| 3 | `localStorage` A dan B tidak saling terlihat | Lulus |
-| 4 | Logout A menghapus sesi A | Lulus |
-| 5 | Logout A tidak memengaruhi sesi B | Lulus |
-| 6 | Satu `WebKitWebProcess` di-`SIGKILL`: inti dan webview lain tetap hidup | Lulus |
-| 7 | `localStorage` B terbaca lagi oleh proses baru dengan direktori data sama | Lulus |
-| 8 | Cookie tetap ada setelah proses dibuka ulang | **Belum terbukti** (fixture `file://`) |
+| ≥ 8/10 layanan target login dan kirim/terima pesan | **Belum teruji / blocked** | Tidak ada kredensial layanan nyata di lingkungan ini; hanya 3 halaman login yang berhasil dimuat. Tidak boleh diklaim lulus. |
+| Isolasi sesi terbukti pada platform utama | **Linux lulus (origin terkontrol); Windows/macOS belum** | Lihat eksperimen 2; hanya Linux/WebKitGTK yang tersedia di mesin ini. |
+| RAM 5 layanan ≤ 70% baseline Electron | **GAGAL** | RSS 170% baseline (PSS 193%); target berarti Tauri ≤ 1628 MiB untuk baseline Electron 2325 MiB. |
+| Tidak ada crash inti saat satu webview dimatikan paksa | **Lulus Linux** | Lihat eksperimen 4; Windows/macOS belum diuji. |
 
-Ringkasan runner: `7 pass, 0 fail` untuk pemeriksaan 1–7. Detail ada di log
-`-- state A`, `-- state B`, dan `-- inspect` pada skrip.
+## Benchmark
 
-Catatan penting: WebKitGTK 2.54 menolak pendaftaran skema `https` buatan
-(`Registering special URI scheme https is no longer allowed`), sehingga uji
-cookie memakai halaman `file://` lokal plus `CookieManager`. Ini **bukan**
-pengganti uji login HTTPS nyata.
+Protokol yang dijalankan: release build `tauri_gate`, Electron 43.8.9,
+Xvfb, RSS total semua proses via `/proc/<pid>/smaps_rollup` (PSS dicatat sebagai
+pembanding), `ui_ready` dari spawn proses sampai event siap prototipe. Ini
+**belum** protokol §14 penuh: satu run untuk 0/1/5 layanan (settle 5 detik) dan
+tiga run untuk 5 layanan (settle 10 detik); 10 layanan, 3 layanan video call,
+dan settle 60 detik/10 run belum dijalankan.
 
-## Status kriteria PRD §12.1
+Run tunggal (release):
 
-| Kriteria | Status |
-|---|---|
-| ≥ 8/10 layanan target login dan kirim/terima pesan | Belum diuji |
-| Isolasi sesi terbukti pada platform utama | Linux: ya (fixture). macOS/Windows: belum |
-| RAM 5 layanan ≤ 70% baseline Electron | Belum diukur |
-| Tidak ada crash inti saat satu webview dimatikan paksa | Linux: ya |
+| Layanan | App | ui_ready | all_loaded | RSS | PSS |
+|---|---|---|---|---|---|
+| 0 | Tauri | 86 ms | 86 ms | 165.0 MiB | 60.3 MiB |
+| 0 | Electron | 281 ms | 284 ms | 528.1 MiB | 147.7 MiB |
+| 1 | Tauri | 274 ms | 2826 ms | 856.7 MiB | 513.3 MiB |
+| 1 | Electron | 346 ms | 1964 ms | 882.4 MiB | 327.7 MiB |
+| 5 (distinct) | Tauri | 440 ms | 11399 ms | 3957.4 MiB | 2003.1 MiB |
+| 5 (distinct) | Electron | 409 ms | 11511 ms | 2325.2 MiB | 1037.9 MiB |
 
-## Keputusan turunan
+Tiga run 5 layanan (settle 10 detik) — median/p50 Tauri: `ui_ready` 462 ms,
+`all_loaded` 11698 ms, RSS 3915.0 MiB, PSS 1959.8 MiB. Electron: lihat output
+`./scripts/phase0-bench.sh` / log benchmark; keputusan RAM tidak berubah.
 
-- ADR-001: isolasi per layanan diterima untuk Linux/WebKitGTK (bersyarat).
-- ADR-002: satu `WebviewWindow` per layanan memakai API stabil, bukan
-  child-webview `unstable`.
+Catatan: 5 layanan pada run tunggal memakai 5 URL berbeda (WhatsApp, Slack,
+Gmail, Telegram, Discord) dengan data directory/partisi terpisah; run dengan 3
+URL diulang juga menunjukkan arah yang sama (RSS Tauri ≈ 199% baseline).
+Nominal `ui_ready` prototipe adalah kesiapan pembuatan jendela/webview, bukan
+kesiapan shell UI produk.
 
-## Risiko yang masih terbuka
+## Reproduksi dan prasyarat
 
-- Persistensi cookie lintas restart belum teruji pada origin HTTPS nyata.
-- WebAuthn, codec, DRM, dan notifikasi native belum diuji.
-- Satu `WebContext` memakai satu `WebKitWebProcess` di mesin uji; membunuh
-  proses itu mematikan webview milik konteks tersebut, bukan seluruh aplikasi.
-- Multi-webview satu jendela di Tauri 2.13 masih berada di balik fitur
-  `unstable`.
+- `./scripts/phase0.sh` (fallback `just phase0`): build eksperimen, isolasi
+  fixture + HTTPS lintas restart, 3 layanan + kill, notifikasi D-Bus, media,
+  migrasi resep. Membutuhkan `xvfb-run`, `ffmpeg`, `python3-gi`, `dbus-daemon`.
+- Media membutuhkan `gst-plugins-good` (dan codec GStreamer) atau
+  `PHASE0_GST_PLUGIN_PATH=/path/plugin/gstreamer-1.0`. Tanpa itu eksperimen
+  media akan gagal dan gate tidak boleh dianggap lulus.
+- `./scripts/phase0-bench.sh` (fallback `just phase0-bench`): benchmark release
+  Tauri vs Electron; opsi `PHASE0_RUNS`, `PHASE0_SETTLE`, `PHASE0_SCENARIOS`.
+- Log lengkap dari run yang diarsipkan saat pengujian tersimpan di
+  `/tmp/opencode/phase0-full.log`, `/tmp/opencode/bench-release*.log`.
 
 ## Langkah berikutnya sebelum gate penuh
 
-1. Uji login dua akun pada layanan HTTPS nyata (mulai WhatsApp, Slack, Gmail)
-   dan verifikasi cookie setelah restart.
-2. Uji kanal notifikasi web → native minimal di Linux.
-3. Benchmark startup dan RAM untuk 5 layanan, bandingkan dengan baseline.
-4. Uji codec/voice note/video call minimal dua layanan.
-5. Ulangi gate isolasi di Windows (WebView2) dan macOS (WKWebView).
+1. Uji akun nyata pada ≥ 10 layanan target (login, kirim/terima pesan) di
+   lingkungan dengan kontainer/browser bersih; catat matriks lulus/gagal.
+2. Ulangi gate isolasi dan kill di Windows (WebView2) dan macOS (WKWebView).
+3. Ulangi benchmark dengan protokol §14 penuh (10 run, settle 60 detik,
+   skenario 0/1/5/10, 3 layanan video call) dan investigasi memori WebKitGTK
+   (proses network/web per konteks, GPU/software rendering, release packaging).
+4. Uji voice note dan video call layanan nyata dua layanan; verifikasi
+   dependensi GStreamer pada paket distribusi Linux.
+5. Ambil keputusan ADR-009 (fallback Linux) berdasarkan data di atas.

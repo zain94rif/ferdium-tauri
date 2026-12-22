@@ -10,3 +10,7 @@
 PRD.md
 crates/app/gen/
 experiments/*/target/
+experiments/*/gen/
+
+
+__pycache__/
