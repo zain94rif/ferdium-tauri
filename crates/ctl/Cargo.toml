@@ -1,0 +1,20 @@
+[package]
+name = "ferdium-ctl"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "ferdiumctl"
+path = "src/main.rs"
+
+[dependencies]
+ferdium-domain = { path = "../domain" }
+ferdium-recipes = { path = "../recipes" }
+ferdium-storage = { path = "../storage" }
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -39,10 +39,23 @@ Alternatif tanpa `just`:
 | `crates/recipes` | Manifest resep v2 + badge |
 | `crates/notify` | DND, dedupe, keputusan notifikasi |
 | `crates/webviews` | Trait host webview + implementasi rekam |
+| `crates/ctl` | CLI headless `ferdiumctl` (FR-15) |
 | `crates/app` | Binary Tauri, command, state |
 | `ui/` | React + TypeScript + Vite |
 | `specs/` | Spesifikasi per FR |
 | `docs/adr/` | Keputusan arsitektur |
+
+## CLI headless
+
+```bash
+cargo run -p ferdium-ctl -- smoke
+cargo run -p ferdium-ctl -- list --db /tmp/ferdium.sqlite3
+cargo run -p ferdium-ctl -- add --db /tmp/ferdium.sqlite3 \
+  --recipe whatsapp --name Kerja
+```
+
+Detail kontrak ada di `specs/FR-15-headless-cli.md`. `import` belum tersedia
+(menunggu FR-10).
 
 ## Phase 0
 

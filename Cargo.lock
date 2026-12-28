@@ -767,6 +767,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferdium-ctl"
+version = "0.1.0"
+dependencies = [
+ "ferdium-domain",
+ "ferdium-recipes",
+ "ferdium-storage",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "ferdium-domain"
 version = "0.1.0"
 dependencies = [
